@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+       body {
+  font-family: Arial, sans-serif;
+  background-color: #eef2ff;
+  color: #1e293b;
+  text-align: center;
+  padding: 25px;
+  margin: 0;
+}
+
+h1 {
+  color: #3730a3;
+  margin-bottom: 20px;
+}
+
+.box {
+  background-color: #ffffff;
+  max-width: 450px;
+  margin: 20px auto;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #c7d2fe;
+  box-shadow: 0 4px 12px rgba(55, 48, 163, 0.08);
+}
+
+h2 {
+  margin-top: 0;
+  color: #1e1b4b;
+}
+
+#stats {
+  font-size: 14px;
+  font-weight: bold;
+  color: #4f46e5;
+  margin-bottom: 12px;
+}
+
+#timer {
+  font-size: 44px;
+  font-weight: bold;
+  color: #4f46e5;
+  background-color: #f5f3ff;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 15px 0;
+}
+
+button {
+  padding: 8px 13px;
+  margin: 4px;
+  border: none;
+  border-radius: 6px;
+  background-color: #4f46e5;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: #4338ca;
+}
+
+input, select {
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  margin: 4px 2px;
+}
+
+input {
+  width: 52%;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+  margin-top: 15px;
+}
+
+li {
+  background-color: #f8fafc;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+li span {
+  cursor: pointer;
+}
+
+.del-btn {
+  background-color: #ef4444;
+  padding: 5px 10px;
+  margin: 0;
+}
+
+.del-btn:hover {
+  background-color: #dc2626;
+}
+
+.clear-btn {
+  background-color: #64748b;
+  margin-top: 10px;
+}
+
+.clear-btn:hover {
+  background-color: #475569;
+}
+
+.done {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+    </style>
+</head>
+<body>
+    <h1>Study Planner & Timer</h1>
+
+  <!-- Timer Box -->
+  <div class="box">
+    <h2>Pomodoro Timer</h2>
+    <div>
+      <button onclick="setMode(25)">Focus (25m)</button>
+      <button onclick="setMode(5)">Break (5m)</button>
+    </div>
+    <p id="timer">25:00</p>
+    <button onclick="startTimer()">Start</button>
+    <button onclick="stopTimer()">Stop</button>
+    <button onclick="resetTimer()">Reset</button>
+  </div>
+
+  <!-- Tasks Box -->
+  <div class="box">
+    <h2>My Study Tasks</h2>
+    <p id="stats">Completed: 0 / 0</p>
+
+    <input type="text" id="taskInput" placeholder="Enter a topic...">
+    <select id="subjectInput">
+      <option value="Web Dev">Web Dev</option>
+      <option value="Python">Python</option>
+      <option value="Maths">Maths</option>
+      <option value="Other">Other</option>
+    </select>
+    <button onclick="addTask()">Add</button>
+
+    <ul id="taskList"></ul>
+    <button class="clear-btn" onclick="clearCompleted()">Clear Done</button>
+  </div>
+
+  <script>
+    // Timer variables
+    let currentMinutes = 25;
+    let secondsLeft = currentMinutes * 60;
+    let interval = null;
+
+    function setMode(mins) {
+      stopTimer();
+      currentMinutes = mins;
+      secondsLeft = currentMinutes * 60;
+      showTime();
+    }
+
+    function showTime() {
+      let mins = Math.floor(secondsLeft / 60);
+      let secs = secondsLeft % 60;
+
+      if (mins < 10) mins = "0" + mins;
+      if (secs < 10) secs = "0" + secs;
+
+      document.getElementById("timer").innerText = mins + ":" + secs;
+    }
+
+    function startTimer() {
+      if (interval !== null) return;
+
+      interval = setInterval(function () {
+        if (secondsLeft > 0) {
+          secondsLeft--;
+          showTime();
+        } else {
+          stopTimer();
+          alert("Time up! Break le lo.");
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(interval);
+      interval = null;
+    }
+
+    function resetTimer() {
+      stopTimer();
+      secondsLeft = currentMinutes * 60;
+      showTime();
+    }
+
+    // Tasks logic with localStorage
+    let tasks = JSON.parse(localStorage.getItem("myTasks")) || [];
+
+    function saveTasks() {
+      localStorage.setItem("myTasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function addTask() {
+      let input = document.getElementById("taskInput");
+      let subject = document.getElementById("subjectInput").value;
+      let text = input.value.trim();
+
+      if (text === "") {
+        alert("Kuch likho pehle!");
+        return;
+      }
+
+      tasks.push({ name: text, subject: subject, completed: false });
+      input.value = "";
+      saveTasks();
+    }
+
+    function toggleTask(index) {
+      tasks[index].completed = !tasks[index].completed;
+      saveTasks();
+    }
+
+    function deleteTask(index) {
+      tasks.splice(index, 1);
+      saveTasks();
+    }
+
+    function clearCompleted() {
+      tasks = tasks.filter(function (task) {
+        return !task.completed;
+      });
+      saveTasks();
+    }
+
+    function renderTasks() {
+      let list = document.getElementById("taskList");
+      list.innerHTML = "";
+      let doneCount = 0;
+
+      for (let i = 0; i < tasks.length; i++) {
+        if (tasks[i].completed) doneCount++;
+
+        let li = document.createElement("li");
+        let taskClass = tasks[i].completed ? "done" : "";
+
+        li.innerHTML = `
+          <span class="${taskClass}" onclick="toggleTask(${i})">
+            <strong>[${tasks[i].subject}]</strong> ${tasks[i].name}
+          </span>
+          <button class="del-btn" onclick="deleteTask(${i})">X</button>
+        `;
+        list.appendChild(li);
+      }
+
+      document.getElementById("stats").innerText =
+        "Completed: " + doneCount + " / " + tasks.length;
+    }
+
+    showTime();
+    renderTasks();
+  </script>
+
+</body>
+</html>
